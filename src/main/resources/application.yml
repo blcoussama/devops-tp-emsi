@@ -1,0 +1,10 @@
+# L'application contient des failles volontaires : elle n'écoute que sur la machine locale.
+server:
+  address: 127.0.0.1
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:tp
+    username: sa
+    password: admin123   # FAILLE volontaire : mot de passe en clair dans le dépôt (fictif)

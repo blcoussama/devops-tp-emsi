@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"/>
+  <title>Commentaires</title>
+</head>
+<body>
+  <h1>Commentaires</h1>
+  <form method="post" action="/comments">
+    <label>Auteur <input name="author"/></label>
+    <label>Message <input name="content"/></label>
+    <button type="submit">Envoyer</button>
+  </form>
+  <ul>
+    <!-- FAILLE volontaire : XSS stocké (th:utext n'échappe pas le HTML) -->
+    <li th:each="c : ${comments}"><b th:text="${c.AUTHOR}">auteur</b> : <span th:utext="${c.CONTENT}">texte</span></li>
+  </ul>
+</body>
+</html>

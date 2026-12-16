@@ -1,0 +1,2 @@
+CREATE TABLE users (id INT PRIMARY KEY, username VARCHAR(40), password_md5 VARCHAR(64), role VARCHAR(20));
+CREATE TABLE comments (id INT AUTO_INCREMENT PRIMARY KEY, author VARCHAR(40), content VARCHAR(500));
