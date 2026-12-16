@@ -1,0 +1,84 @@
+# TP DevOps : SonarQube (+ PostgreSQL) et Jenkins. Ports limités à la machine locale.
+#   1) ./infra/init-secrets.sh                       crée les mots de passe (hors Git)
+#   2) docker compose -f infra/docker-compose.yml up -d sonarqube
+#   3) docker compose -f infra/docker-compose.yml run --rm setup
+#   4) docker compose -f infra/docker-compose.yml up -d --build jenkins
+name: devops-tp
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar   # base interne au réseau Docker, non publiée
+      POSTGRES_DB: sonar
+    volumes:
+      - sonar_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar"]
+      interval: 10s
+      retries: 12
+
+  sonarqube:
+    image: sonarqube:community
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: sonar
+      # autorise le webhook vers Jenkins (adresse privée du réseau Docker)
+      SONAR_VALIDATEWEBHOOKS: "false"
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_extensions:/opt/sonarqube/extensions
+
+  # configuration de SonarQube par son API (mot de passe, jeton, quality gate, webhook)
+  setup:
+    image: curlimages/curl:8.11.1
+    profiles: ["setup"]
+    depends_on: [sonarqube]
+    user: root
+    entrypoint: ["sh", "/scripts/configure-sonarqube.sh"]
+    volumes:
+      - ./configure-sonarqube.sh:/scripts/configure-sonarqube.sh:ro
+      - ${SECRETS_DIR:-./secrets}:/secrets
+
+  jenkins:
+    build: ./jenkins
+    image: devops-tp/jenkins:1.0
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      CASC_JENKINS_CONFIG: /usr/share/jenkins/casc.yaml
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false -Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true
+      # dépôt Git lu par les jobs : le dépôt GitHub, ou la copie locale montée dans /repo
+      REPO_URL: ${REPO_URL:-file:///repo}
+      # cache Maven en lecture seule (facultatif, évite de retélécharger les dépendances)
+      MAVEN_ARGS: -Dmaven.repo.local.tail=/m2-host -Dmaven.repo.local.tail.ignoreAvailability=true
+    secrets:
+      - jenkins_admin_password
+      - sonar_token
+      - slack_token
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ../:/repo:ro
+      - ${M2_CACHE:-m2_vide}:/m2-host:ro
+
+secrets:
+  jenkins_admin_password:
+    file: ${SECRETS_DIR:-./secrets}/jenkins_admin_password
+  sonar_token:
+    file: ${SECRETS_DIR:-./secrets}/sonar_token
+  slack_token:
+    file: ${SECRETS_DIR:-./secrets}/slack_token
+
+volumes:
+  sonar_db:
+  sonar_data:
+  sonar_extensions:
+  jenkins_home:
+  m2_vide:

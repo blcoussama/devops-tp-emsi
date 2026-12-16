@@ -1,0 +1,61 @@
+# Configuration de Jenkins par le code (Configuration as Code) ; les secrets viennent de fichiers montés.
+jenkins:
+  systemMessage: "TP DevOps — BELCADI Oussama"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${readFile:/run/secrets/jenkins_admin_password}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "sonar-token"
+              description: "Jeton d'analyse SonarQube"
+              secret: "${readFile:/run/secrets/sonar_token}"
+          - string:
+              scope: GLOBAL
+              id: "slack-token"
+              description: "Jeton du bot Slack (xoxb-…)"
+              secret: "${readFile:/run/secrets/slack_token}"
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: "sonarqube"
+        serverUrl: "http://sonarqube:9000"
+        credentialsId: "sonar-token"
+  slackNotifier:
+    botUser: true
+    tokenCredentialId: "slack-token"
+    room: "#jenkins"
+
+jobs:
+  - script: |
+      ['SonarQubePipeLine-BelcadiOussama', 'SlackPipeLine-BelcadiOussama'].each { nom ->
+        pipelineJob(nom) {
+          definition {
+            cpsScm {
+              scm {
+                git {
+                  remote { url(System.getenv('REPO_URL')) }
+                  branch(nom)
+                }
+              }
+              scriptPath('Jenkinsfile')
+              lightweight(false)
+            }
+          }
+        }
+      }
