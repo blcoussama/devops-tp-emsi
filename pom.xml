@@ -20,6 +20,8 @@
     <java.version>21</java.version>
     <jacoco.version>0.8.16</jacoco.version>
     <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+    <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+    <findsecbugs.version>1.14.0</findsecbugs.version>
   </properties>
 
   <dependencies>
@@ -68,6 +70,27 @@
             <goals><goal>report</goal></goals>
           </execution>
         </executions>
+      </plugin>
+      <!-- analyse de flux (XSS, injections, XXE) absente de SonarQube Community : résultats importés dans SonarQube (SARIF) -->
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <version>${spotbugs-maven-plugin.version}</version>
+        <configuration>
+          <effort>Max</effort>
+          <threshold>Low</threshold>
+          <sarifOutput>true</sarifOutput>
+          <failOnError>false</failOnError>
+          <includeFilterFile>spotbugs-include.xml</includeFilterFile>
+          <excludeFilterFile>spotbugs-exclude.xml</excludeFilterFile>
+          <plugins>
+            <plugin>
+              <groupId>com.h3xstream.findsecbugs</groupId>
+              <artifactId>findsecbugs-plugin</artifactId>
+              <version>${findsecbugs.version}</version>
+            </plugin>
+          </plugins>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.sonarsource.scanner.maven</groupId>

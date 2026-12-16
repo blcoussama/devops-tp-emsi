@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPRING_ENDPOINT ne fait que lister les points d'entrée : ce n'est pas une faille -->
+<FindBugsFilter>
+  <Match>
+    <Bug pattern="SPRING_ENDPOINT"/>
+  </Match>
+</FindBugsFilter>
