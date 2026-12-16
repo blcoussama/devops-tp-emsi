@@ -31,10 +31,20 @@ pipeline {
             }
         }
 
+        // SonarQube Community n'analyse pas les flux de données : FindSecBugs cherche XSS, injections, XXE…
+        stage('Analyse SAST (FindSecBugs)') {
+            steps {
+                sh 'mvn -B -ntp compile spotbugs:spotbugs'
+                // chemins relatifs au projet, pour que SonarQube rattache les alertes aux fichiers
+                sh 'sed -i -E \'s#"uri"[[:space:]]*:[[:space:]]*"ma/#"uri":"src/main/java/ma/#g\' target/spotbugsSarif.json'
+                archiveArtifacts artifacts: 'target/spotbugsSarif.json'
+            }
+        }
+
         stage('Analyse SAST (SonarQube)') {
             steps {
                 withSonarQubeEnv('sonarqube') {
-                    sh 'mvn -B -ntp sonar:sonar -Dsonar.projectKey=devops-tp -Dsonar.projectName="TP DevOps - BELCADI Oussama"'
+                    sh 'mvn -B -ntp sonar:sonar -Dsonar.projectKey=devops-tp -Dsonar.projectName="TP DevOps - BELCADI Oussama" -Dsonar.sarifReportPaths=target/spotbugsSarif.json'
                 }
             }
         }
