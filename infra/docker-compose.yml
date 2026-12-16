@@ -59,12 +59,6 @@ services:
       REPO_URL: ${REPO_URL:-file:///repo}
       # cache Maven en lecture seule (facultatif, évite de retélécharger les dépendances)
       MAVEN_ARGS: -Dmaven.repo.local.tail=/m2-host -Dmaven.repo.local.tail.ignoreAvailability=true
-      # copie locale du dépôt : le dossier monté n'appartient pas à l'utilisateur de Jenkins
-      GIT_CONFIG_COUNT: "2"
-      GIT_CONFIG_KEY_0: safe.directory
-      GIT_CONFIG_VALUE_0: /repo
-      GIT_CONFIG_KEY_1: safe.directory
-      GIT_CONFIG_VALUE_1: /repo/.git
     secrets:
       - jenkins_admin_password
       - sonar_token
